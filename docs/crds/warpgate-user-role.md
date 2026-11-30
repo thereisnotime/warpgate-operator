@@ -9,7 +9,8 @@ A `WarpgateUserRole` binds a Warpgate user to a Warpgate role. This is the mecha
 | `connectionRef` | `string` | Yes | - | Name of the `WarpgateConnection` CR in the same namespace |
 | `username` | `string` | Yes | - | Warpgate username to bind |
 | `roleName` | `string` | Yes | - | Warpgate role name to bind |
-| `expiresAt` | `string` | No | - | RFC 3339 time after which the binding is revoked; unset means permanent. Enforced on every reconcile |
+| `expiresAt` | `string` | No | - | RFC 3339 time after which the binding is revoked; unset means permanent. Sent with the create call |
+| `driftPolicy` | `string` | No | `Revert` | `Revert` re-applies the binding and its expiry on every reconcile. `Ignore` applies them only when the spec, the user or the role changes, so a revoke or expiry change made in the Warpgate admin UI stays |
 
 ## Status Fields
 
@@ -17,6 +18,7 @@ A `WarpgateUserRole` binds a Warpgate user to a Warpgate role. This is the mecha
 |-------|------|-------------|
 | `userID` | `string` | Resolved Warpgate user UUID |
 | `roleID` | `string` | Resolved Warpgate role UUID |
+| `appliedGeneration` | `int64` | `metadata.generation` last applied to Warpgate |
 | `conditions` | `[]Condition` | Standard Kubernetes conditions |
 
 ## Print Columns
@@ -53,3 +55,4 @@ The following rules are enforced by the admission webhook on create and update:
 - The user and role referenced by `username` and `roleName` must already exist in Warpgate (either managed by corresponding CRs or created externally).
 - The operator resolves names to UUIDs and stores them in `status.userID` and `status.roleID`.
 - Deleting the CR removes the user-role binding from Warpgate via the finalizer.
+- Warpgate's add-role call reactivates a revoked assignment, so with `driftPolicy: Revert` a revoke made in the admin UI lasts only until the next reconcile. Use `Ignore` for time-bound grants that an admin must be able to cut short.
