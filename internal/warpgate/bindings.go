@@ -10,8 +10,11 @@ type UserRoleExpiry struct {
 	ExpiresAt *string `json:"expires_at"` // RFC 3339
 }
 
-func (c *Client) CreateUserRole(userID, roleID string) error {
-	resp, err := c.doRequest("POST", fmt.Sprintf("/users/%s/roles/%s", userID, roleID), nil)
+// CreateUserRole grants the role with its expiry in the same call, so a crash before a later
+// UpdateUserRole can't leave a permanent assignment. Warpgate keeps the stored expiry when the
+// assignment is already active.
+func (c *Client) CreateUserRole(userID, roleID string, expiresAt *string) error {
+	resp, err := c.doRequest("POST", fmt.Sprintf("/users/%s/roles/%s", userID, roleID), UserRoleExpiry{ExpiresAt: expiresAt})
 	if err != nil {
 		return err
 	}
