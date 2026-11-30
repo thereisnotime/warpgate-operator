@@ -8,16 +8,24 @@ import (
 )
 
 func TestCreateUserRole(t *testing.T) {
+	expiry := "2026-12-01T10:00:00Z"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/@warpgate/admin/api/users/u1/roles/r1" {
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+		}
+		var body UserRoleExpiry
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decoding body: %v", err)
+		}
+		if body.ExpiresAt == nil || *body.ExpiresAt != expiry {
+			t.Errorf("expected expires_at %q in the create body, got %v", expiry, body.ExpiresAt)
 		}
 		w.WriteHeader(http.StatusCreated)
 	}))
 	defer srv.Close()
 
 	c := NewTestClient(srv.URL)
-	if err := c.CreateUserRole("u1", "r1"); err != nil {
+	if err := c.CreateUserRole("u1", "r1", &expiry); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -103,7 +111,7 @@ func TestCreateUserRole_Conflict(t *testing.T) {
 	defer srv.Close()
 
 	c := NewTestClient(srv.URL)
-	if err := c.CreateUserRole("u1", "r1"); err != nil {
+	if err := c.CreateUserRole("u1", "r1", nil); err != nil {
 		t.Fatalf("409 should be treated as success, got: %v", err)
 	}
 }
@@ -127,7 +135,7 @@ func TestCreateUserRole_Error(t *testing.T) {
 	defer srv.Close()
 
 	c := NewTestClient(srv.URL)
-	err := c.CreateUserRole("u1", "r1")
+	err := c.CreateUserRole("u1", "r1", nil)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -153,7 +161,7 @@ func TestCreateUserRole_ServerError(t *testing.T) {
 	defer srv.Close()
 
 	c := NewTestClient(srv.URL)
-	err := c.CreateUserRole("u1", "r1")
+	err := c.CreateUserRole("u1", "r1", nil)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -168,7 +176,7 @@ func TestCreateUserRole_ServerError(t *testing.T) {
 
 func TestCreateUserRole_RequestError(t *testing.T) {
 	c := NewClient(Config{Host: "http://127.0.0.1:1", Username: "u", Password: "p"})
-	err := c.CreateUserRole("u1", "r1")
+	err := c.CreateUserRole("u1", "r1", nil)
 	if err == nil {
 		t.Fatal("expected error")
 	}
