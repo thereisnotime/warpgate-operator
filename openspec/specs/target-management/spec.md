@@ -99,10 +99,13 @@ Kubernetes targets support `clusterURL`, `authKind` (enum: `Token`, `Certificate
 - `Certificate`: both `certificateSecretRef` (default key `certificate`) and `privateKeySecretRef` (default key `privateKey`).
 - `IamRole`: no credentials; `serviceAccountToken` is rejected.
 
+Optional `impersonation` (enum: `Off`, `AllowAll`, `WarpgateUsername`, default `Off`) is always sent in the target options. Warpgate 0.31+ rejects Kubernetes options without it; older servers ignore it.
+
 **Scenarios:**
 - **Given** a Kubernetes target with `authKind: Token` and a `tokenSecretRef` **When** the controller reconciles **Then** it reads the token from the Secret and sends it in the target options.
 - **Given** a Kubernetes target with `authKind: Token` and neither token source **When** it is submitted **Then** the webhook rejects it; **and When** the webhook is bypassed **Then** the controller sets `Ready=False` with reason `BuildError` and does not crash.
 - **Given** a Kubernetes target with `authKind: Certificate` missing either Secret reference **When** it is submitted **Then** the webhook rejects it.
+- **Given** a Kubernetes target without `impersonation` **When** the controller reconciles **Then** it sends `impersonation: Off`, which Warpgate 0.31+ requires and 0.30 ignores.
 
 ### REQ-TARGET-010: Short-Lived ServiceAccount Tokens
 **Status:** ADDED

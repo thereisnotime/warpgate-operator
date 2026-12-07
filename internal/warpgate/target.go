@@ -74,6 +74,10 @@ type KubernetesOptions struct {
 	ClusterURL string         `json:"cluster_url"`
 	TLS        TLSConfig      `json:"tls"`
 	Auth       KubernetesAuth `json:"auth"`
+	// Impersonation (Warpgate 0.31+) says which Impersonate-* headers reach the
+	// cluster: "Off", "AllowAll" or "WarpgateUsername". 0.31 rejects a write
+	// without it, and older servers ignore it, so it is always sent.
+	Impersonation string `json:"impersonation"`
 }
 
 type KubernetesAuth struct {

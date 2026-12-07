@@ -405,11 +405,16 @@ func (r *WarpgateTargetReconciler) buildKubernetesOptions(ctx context.Context, t
 	if tok == nil {
 		r.tokenCache().drop(target.UID)
 	}
+	impersonation := spec.Impersonation
+	if impersonation == "" {
+		impersonation = "Off"
+	}
 	return warpgate.KubernetesOptions{
-		Kind:       "Kubernetes",
-		ClusterURL: spec.ClusterURL,
-		TLS:        toWarpgateTLS(spec.TLS),
-		Auth:       auth,
+		Kind:          "Kubernetes",
+		ClusterURL:    spec.ClusterURL,
+		TLS:           toWarpgateTLS(spec.TLS),
+		Auth:          auth,
+		Impersonation: impersonation,
 	}, tok, nil
 }
 

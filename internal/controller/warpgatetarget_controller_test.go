@@ -2525,6 +2525,8 @@ var _ = Describe("WarpgateTarget Controller", func() {
 			Expect(json.Unmarshal(req["options"], &opts)).To(Succeed())
 			Expect(opts["kind"]).To(Equal("Kubernetes"))
 			Expect(opts["cluster_url"]).To(Equal("https://k8s.example.com:6443"))
+			// Warpgate 0.31 rejects Kubernetes options without impersonation.
+			Expect(opts["impersonation"]).To(Equal("Off"))
 			auth, ok := opts["auth"].(map[string]any)
 			Expect(ok).To(BeTrue())
 			Expect(auth["kind"]).To(Equal("Token"))
@@ -2640,6 +2642,7 @@ var _ = Describe("WarpgateTarget Controller", func() {
 							Name: keySecret,
 							Key:  "private_key",
 						},
+						Impersonation: "WarpgateUsername",
 					},
 				},
 			}
@@ -2666,6 +2669,7 @@ var _ = Describe("WarpgateTarget Controller", func() {
 			auth, ok := opts["auth"].(map[string]any)
 			Expect(ok).To(BeTrue())
 			Expect(auth["kind"]).To(Equal("Certificate"))
+			Expect(opts["impersonation"]).To(Equal("WarpgateUsername"))
 			Expect(auth["certificate"]).NotTo(BeEmpty())
 			Expect(auth["private_key"]).NotTo(BeEmpty())
 		})
