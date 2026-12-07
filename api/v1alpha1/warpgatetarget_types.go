@@ -156,6 +156,13 @@ type KubernetesTargetSpec struct {
 	// tls configures TLS settings for the API server connection.
 	// +optional
 	TLS *TLSConfigSpec `json:"tls,omitempty"`
+	// impersonation controls which Impersonate-* headers Warpgate sends to the cluster:
+	// Off drops the ones the client sent, AllowAll passes them through unchanged, and
+	// WarpgateUsername sets Impersonate-User to the user's Warpgate username and drops the
+	// rest. Defaults to Off. Needs Warpgate 0.31 or later; older servers ignore it.
+	// +kubebuilder:validation:Enum=Off;AllowAll;WarpgateUsername
+	// +optional
+	Impersonation string `json:"impersonation,omitempty"`
 }
 
 // ServiceAccountTokenAudiencesAnnotation is the annotation a ServiceAccount must carry

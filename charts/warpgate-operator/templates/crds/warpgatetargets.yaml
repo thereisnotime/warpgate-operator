@@ -130,6 +130,17 @@ spec:
                   clusterURL:
                     description: clusterURL is the Kubernetes API server URL.
                     type: string
+                  impersonation:
+                    description: |-
+                      impersonation controls which Impersonate-* headers Warpgate sends to the cluster:
+                      Off drops the ones the client sent, AllowAll passes them through unchanged, and
+                      WarpgateUsername sets Impersonate-User to the user's Warpgate username and drops the
+                      rest. Defaults to Off. Needs Warpgate 0.31 or later; older servers ignore it.
+                    enum:
+                    - "Off"
+                    - AllowAll
+                    - WarpgateUsername
+                    type: string
                   privateKeySecretRef:
                     description: privateKeySecretRef references a Secret containing
                       the PEM client private key (for Certificate auth).

@@ -87,6 +87,7 @@ Seven target types are supported: SSH, HTTP, MySQL, PostgreSQL, Kubernetes, RDP,
 | `kubernetes.certificateSecretRef` | `object` | No | - | Secret reference for the PEM client certificate (default key `certificate`) |
 | `kubernetes.privateKeySecretRef` | `object` | No | - | Secret reference for the PEM client key (default key `privateKey`) |
 | `kubernetes.tls` | `object` | No | - | TLS configuration |
+| `kubernetes.impersonation` | `string` | No | `Off` | Which `Impersonate-*` headers reach the cluster: `Off` (drop the client's), `AllowAll` (pass them through) or `WarpgateUsername` (set `Impersonate-User` to the Warpgate username). Warpgate 0.31+; older servers ignore it |
 
 ### RDP Target
 
