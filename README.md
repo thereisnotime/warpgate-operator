@@ -43,9 +43,7 @@ lifecycle management.
 ### Helm (recommended)
 
 ```bash
-helm repo add warpgate-operator https://thereisnotime.github.io/warpgate-operator
-helm repo update
-helm install warpgate-operator warpgate-operator/warpgate-operator \
+helm install warpgate-operator oci://ghcr.io/thereisnotime/charts/warpgate-operator \
   --namespace warpgate-operator-system --create-namespace
 ```
 
