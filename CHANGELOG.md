@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.5.10](https://github.com/thereisnotime/warpgate-operator/compare/v0.5.9...v0.5.10) (2026-12-07)
+
+
+### Features
+
+* **instance:** default to Warpgate 0.31.1 ([#187](https://github.com/thereisnotime/warpgate-operator/issues/187)) ([08e581f](https://github.com/thereisnotime/warpgate-operator/commit/08e581ff6c7d7e75209443f6fdac16e535d1ba2a))
+* **release:** publish linux/arm64 images alongside amd64 ([#189](https://github.com/thereisnotime/warpgate-operator/issues/189)) ([05d83bb](https://github.com/thereisnotime/warpgate-operator/commit/05d83bb7d30168c75987e21695c15f5923c3c90a)), closes [#182](https://github.com/thereisnotime/warpgate-operator/issues/182)
+* **userrole:** send the expiry with the create call and add driftPolicy ([#180](https://github.com/thereisnotime/warpgate-operator/issues/180)) ([fd7fb02](https://github.com/thereisnotime/warpgate-operator/commit/fd7fb02b68be5c39c4387858df4bebf48aefc2e2))
+
+
+### Bug Fixes
+
+* **target:** send impersonation for Kubernetes targets on Warpgate 0.31 ([#186](https://github.com/thereisnotime/warpgate-operator/issues/186)) ([a7af69c](https://github.com/thereisnotime/warpgate-operator/commit/a7af69ccb8928068110a1079fc29e06d1a35824c))
+
+
+### Dependencies
+
+* **deps:** bump anchore/sbom-action from 0.24.2 to 0.24.4 ([#176](https://github.com/thereisnotime/warpgate-operator/issues/176)) ([b28d285](https://github.com/thereisnotime/warpgate-operator/commit/b28d2852302bda9783eab080759de2c5429f28e7))
+* **deps:** bump docker/login-action from 4.6.0 to 4.8.0 ([#177](https://github.com/thereisnotime/warpgate-operator/issues/177)) ([10f6f37](https://github.com/thereisnotime/warpgate-operator/commit/10f6f3748028b75da3c65c53738cd1b984935258))
+* **deps:** bump k8s.io/client-go from 0.37.2 to 0.37.3 ([#185](https://github.com/thereisnotime/warpgate-operator/issues/185)) ([f393a51](https://github.com/thereisnotime/warpgate-operator/commit/f393a514876a416630858341ce87af20de40de15))
+* **deps:** bump sigstore/cosign-installer from 4.1.2 to 4.1.4 ([#178](https://github.com/thereisnotime/warpgate-operator/issues/178)) ([5e272c3](https://github.com/thereisnotime/warpgate-operator/commit/5e272c3897279dc3dd4b0da7c0531c9fbd9d1df0))
+* **deps:** bump taiki-e/install-action from 2.87.29 to 2.90.13 ([#179](https://github.com/thereisnotime/warpgate-operator/issues/179)) ([f43cf15](https://github.com/thereisnotime/warpgate-operator/commit/f43cf15960da7ed3385af40b1f1b909242e00fed))
+
 ## [0.5.9](https://github.com/thereisnotime/warpgate-operator/compare/v0.5.8...v0.5.9) (2026-11-26)
 
 

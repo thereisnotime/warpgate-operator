@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.8](https://github.com/thereisnotime/warpgate-operator/compare/warpgate-operator-v0.5.7...warpgate-operator-v0.5.8) (2026-12-07)
+
+
+### Features
+
+* **instance:** default to Warpgate 0.31.1 ([#187](https://github.com/thereisnotime/warpgate-operator/issues/187)) ([08e581f](https://github.com/thereisnotime/warpgate-operator/commit/08e581ff6c7d7e75209443f6fdac16e535d1ba2a))
+* **userrole:** send the expiry with the create call and add driftPolicy ([#180](https://github.com/thereisnotime/warpgate-operator/issues/180)) ([fd7fb02](https://github.com/thereisnotime/warpgate-operator/commit/fd7fb02b68be5c39c4387858df4bebf48aefc2e2))
+
+
+### Bug Fixes
+
+* **target:** send impersonation for Kubernetes targets on Warpgate 0.31 ([#186](https://github.com/thereisnotime/warpgate-operator/issues/186)) ([a7af69c](https://github.com/thereisnotime/warpgate-operator/commit/a7af69ccb8928068110a1079fc29e06d1a35824c))
+
 ## [0.5.7](https://github.com/thereisnotime/warpgate-operator/compare/warpgate-operator-v0.5.6...warpgate-operator-v0.5.7) (2026-11-26)
 
 
