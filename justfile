@@ -113,12 +113,10 @@ image-push:
 
 # Build and push multi-platform image
 image-buildx:
-    sed -e '1 s/\(^FROM\)/FROM --platform=$\{BUILDPLATFORM\}/; t' -e ' 1,// s//FROM --platform=$\{BUILDPLATFORM\}/' Containerfile > Containerfile.cross
     -{{container_tool}} buildx create --name warpgate-operator-builder
     {{container_tool}} buildx use warpgate-operator-builder
-    -{{container_tool}} buildx build --push --platform={{platforms}} --tag {{img}} -f Containerfile.cross .
+    -{{container_tool}} buildx build --push --platform={{platforms}} --tag {{img}} -f Containerfile .
     -{{container_tool}} buildx rm warpgate-operator-builder
-    rm -f Containerfile.cross
 
 # Generate consolidated install YAML
 build-installer: manifests generate _kustomize
