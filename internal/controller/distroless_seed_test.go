@@ -47,7 +47,7 @@ func TestImageHasShell(t *testing.T) {
 		{version: "0.27.0", wantShell: false}, // first distroless release
 		{version: "0.30.6", wantShell: false},
 		{version: "latest", wantShell: false}, // unparseable -> assume shell-less
-		{version: "", wantShell: false},       // defaults to 0.30.6
+		{version: "", wantShell: false},       // defaults to 0.31.1
 		{image: "ghcr.io/warp-tech/warpgate:0.26.0", wantShell: true},
 		{image: "ghcr.io/warp-tech/warpgate:0.30.6", wantShell: false},
 		{image: "registry.example.com:5000/warpgate:0.26.0", wantShell: true}, // registry port must not fool the tag parser
@@ -67,8 +67,8 @@ func TestResolveImageDefaultsVersion(t *testing.T) {
 	if got := resolveImage(inst); got != want {
 		t.Errorf("resolveImage with no version/image = %q, want %q", got, want)
 	}
-	if warpgatev1alpha1.DefaultWarpgateVersion != "0.30.6" {
-		t.Errorf("DefaultWarpgateVersion = %q, want 0.30.6", warpgatev1alpha1.DefaultWarpgateVersion)
+	if warpgatev1alpha1.DefaultWarpgateVersion != "0.31.1" {
+		t.Errorf("DefaultWarpgateVersion = %q, want 0.31.1", warpgatev1alpha1.DefaultWarpgateVersion)
 	}
 }
 

@@ -939,7 +939,7 @@ spec:
                   type: object
                 type: array
               version:
-                default: 0.30.6
+                default: 0.31.1
                 description: |-
                   version is the Warpgate image tag to deploy (e.g. "0.21.1", "latest").
                   Defaults to the operator's current default when omitted.

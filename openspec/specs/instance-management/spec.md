@@ -12,7 +12,7 @@ The `WarpgateInstance` CRD deploys and manages Warpgate bastion host instances d
 
 The operator provides a `WarpgateInstance` custom resource with the following spec fields:
 
-- `version` (optional, default `0.30.6`) -- Warpgate image tag to deploy. When both `version` and `image` are omitted the operator deploys its current default.
+- `version` (optional, default `0.31.1`) -- Warpgate image tag to deploy. When both `version` and `image` are omitted the operator deploys its current default.
 - `image` (optional) -- full image reference override, defaults to `ghcr.io/warp-tech/warpgate:<version>`.
 - `seedImage` (optional) -- utility image for the config-seed init container on distroless (Warpgate >= 0.27) deployments; must provide `sh`, `cp`, `sed` and `awk`. Defaults to a pinned `busybox`. Ignored for shell-bearing images (<= 0.26).
 - `replicas` (optional, default `1`) -- number of pods, minimum 1.
