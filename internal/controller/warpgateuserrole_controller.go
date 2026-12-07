@@ -116,34 +116,28 @@ func (r *WarpgateUserRoleReconciler) Reconcile(ctx context.Context, req ctrl.Req
 		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
 	}
 
-	// Store resolved IDs in status.
-	userRole.Status.UserID = user.ID
-	userRole.Status.RoleID = role.ID
-
-	// Create binding (idempotent).
-	if err := wgClient.CreateUserRole(user.ID, role.ID); err != nil {
-		msg := fmt.Sprintf("unable to create user-role binding: %v", err)
-		log.Error(err, "unable to create user-role binding")
-		setUserRoleCondition(&userRole, metav1.ConditionFalse, "BindingFailed", msg)
-		if updateErr := r.Status().Update(ctx, &userRole); updateErr != nil {
-			log.Error(updateErr, "unable to update status")
-		}
-		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
-	}
-
-	// Enforce the desired expiry on every pass so out-of-band changes are reverted.
 	var expiresAt *string
 	if userRole.Spec.ExpiresAt != "" {
 		expiresAt = &userRole.Spec.ExpiresAt
 	}
-	if err := wgClient.UpdateUserRole(user.ID, role.ID, expiresAt); err != nil {
-		msg := fmt.Sprintf("unable to set user-role expiry: %v", err)
-		log.Error(err, "unable to set user-role expiry")
-		setUserRoleCondition(&userRole, metav1.ConditionFalse, "BindingFailed", msg)
-		if updateErr := r.Status().Update(ctx, &userRole); updateErr != nil {
-			log.Error(updateErr, "unable to update status")
+
+	// Ignore applies once per generation, so a revoke in the admin UI isn't undone: Warpgate's
+	// add-role call reactivates a revoked assignment.
+	applied := userRole.Status.AppliedGeneration == userRole.Generation &&
+		userRole.Status.UserID == user.ID && userRole.Status.RoleID == role.ID
+	userRole.Status.UserID = user.ID
+	userRole.Status.RoleID = role.ID
+
+	if userRole.Spec.DriftPolicy != warpgatev1alpha1.DriftPolicyIgnore || !applied {
+		if err := applyUserRole(wgClient, user.ID, role.ID, expiresAt); err != nil {
+			log.Error(err, "unable to apply user-role binding")
+			setUserRoleCondition(&userRole, metav1.ConditionFalse, "BindingFailed", err.Error())
+			if updateErr := r.Status().Update(ctx, &userRole); updateErr != nil {
+				log.Error(updateErr, "unable to update status")
+			}
+			return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
 		}
-		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		userRole.Status.AppliedGeneration = userRole.Generation
 	}
 
 	// All good — mark Ready.
@@ -154,6 +148,17 @@ func (r *WarpgateUserRoleReconciler) Reconcile(ctx context.Context, req ctrl.Req
 	}
 
 	return ctrl.Result{RequeueAfter: r.ReconcileInterval}, nil
+}
+
+func applyUserRole(wgClient *warpgate.Client, userID, roleID string, expiresAt *string) error {
+	if err := wgClient.CreateUserRole(userID, roleID, expiresAt); err != nil {
+		return fmt.Errorf("unable to create user-role binding: %w", err)
+	}
+	// The create keeps the stored expiry of an active assignment, so set it explicitly.
+	if err := wgClient.UpdateUserRole(userID, roleID, expiresAt); err != nil {
+		return fmt.Errorf("unable to set user-role expiry: %w", err)
+	}
+	return nil
 }
 
 func setUserRoleCondition(ur *warpgatev1alpha1.WarpgateUserRole, status metav1.ConditionStatus, reason, message string) {

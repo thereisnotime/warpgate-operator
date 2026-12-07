@@ -38,7 +38,23 @@ type WarpgateUserRoleSpec struct {
 	// +kubebuilder:validation:Format=date-time
 	// +optional
 	ExpiresAt string `json:"expiresAt,omitempty"`
+
+	// driftPolicy controls changes made to the binding outside this resource, such as a revoke in the
+	// Warpgate admin UI. Revert re-applies the binding on every reconcile. Ignore applies it only when
+	// the spec, the user or the role changes, so an out-of-band revoke or expiry change stays.
+	// +kubebuilder:validation:Enum=Revert;Ignore
+	// +kubebuilder:default=Revert
+	// +optional
+	DriftPolicy DriftPolicy `json:"driftPolicy,omitempty"`
 }
+
+// DriftPolicy controls whether the operator reverts out-of-band changes to a binding.
+type DriftPolicy string
+
+const (
+	DriftPolicyRevert DriftPolicy = "Revert"
+	DriftPolicyIgnore DriftPolicy = "Ignore"
+)
 
 // WarpgateUserRoleStatus defines the observed state of WarpgateUserRole.
 type WarpgateUserRoleStatus struct {
@@ -47,6 +63,10 @@ type WarpgateUserRoleStatus struct {
 
 	// roleID is the resolved Warpgate role UUID.
 	RoleID string `json:"roleID,omitempty"`
+
+	// appliedGeneration is the metadata.generation last applied to Warpgate.
+	// +optional
+	AppliedGeneration int64 `json:"appliedGeneration,omitempty"`
 
 	// conditions represent the current state of the WarpgateUserRole resource.
 	// +listType=map

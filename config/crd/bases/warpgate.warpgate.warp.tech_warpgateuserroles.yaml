@@ -53,6 +53,16 @@ spec:
                 description: connectionRef is the name of the WarpgateConnection resource
                   to use.
                 type: string
+              driftPolicy:
+                default: Revert
+                description: |-
+                  driftPolicy controls changes made to the binding outside this resource, such as a revoke in the
+                  Warpgate admin UI. Revert re-applies the binding on every reconcile. Ignore applies it only when
+                  the spec, the user or the role changes, so an out-of-band revoke or expiry change stays.
+                enum:
+                - Revert
+                - Ignore
+                type: string
               expiresAt:
                 description: expiresAt revokes the binding at this time (RFC 3339).
                   Unset means permanent.
@@ -72,6 +82,11 @@ spec:
           status:
             description: status defines the observed state of WarpgateUserRole
             properties:
+              appliedGeneration:
+                description: appliedGeneration is the metadata.generation last applied
+                  to Warpgate.
+                format: int64
+                type: integer
               conditions:
                 description: conditions represent the current state of the WarpgateUserRole
                   resource.

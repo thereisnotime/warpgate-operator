@@ -7,22 +7,26 @@ The `WarpgateUserRole` and `WarpgateTargetRole` CRDs manage the many-to-many bin
 ## Requirements
 
 ### REQ-BIND-001: UserRole CRD Definition
-**Status:** ADDED
+**Status:** MODIFIED
 
 The operator provides a `WarpgateUserRole` custom resource with the following spec fields:
 - `connectionRef` (required) -- name of the `WarpgateConnection` CR in the same namespace.
 - `username` (required) -- the Warpgate username to bind.
 - `roleName` (required) -- the Warpgate role name to bind.
+- `expiresAt` (optional) -- RFC 3339 time after which Warpgate revokes the binding. Unset means permanent.
+- `driftPolicy` (optional, `Revert` or `Ignore`, default `Revert`) -- whether out-of-band changes to the binding are reverted.
 
 Status fields:
 - `userID` -- the resolved Warpgate user UUID.
 - `roleID` -- the resolved Warpgate role UUID.
+- `appliedGeneration` -- the `metadata.generation` last applied to Warpgate.
 - `conditions` -- standard Kubernetes conditions list.
 
 Print columns: `Username`, `RoleName`, `Ready`.
 
 **Scenarios:**
 - **Given** a valid `WarpgateUserRole` CR where both the user and role exist in Warpgate **When** the controller reconciles **Then** it resolves the username and role name to UUIDs, creates the binding (idempotent), stores the IDs in status, and sets `Ready=True`.
+- **Given** a `WarpgateUserRole` with `expiresAt` **When** the controller creates the binding **Then** the create call carries the expiry, so no binding exists without it.
 
 ### REQ-BIND-002: TargetRole CRD Definition
 **Status:** ADDED
@@ -52,12 +56,14 @@ Binding CRDs reference users, targets, and roles by name rather than UUID. The c
 - **Given** a `WarpgateTargetRole` referencing a role name that doesn't exist **When** the controller reconciles **Then** it sets `Ready=False` with reason `RoleNotFound` and requeues after 30 seconds.
 
 ### REQ-BIND-004: Idempotent Binding Creation
-**Status:** ADDED
+**Status:** MODIFIED
 
-The binding creation API calls are idempotent -- calling them when the binding already exists does not produce an error. This means every reconciliation loop re-asserts the binding.
+The binding creation API calls are idempotent -- calling them when the binding already exists does not produce an error. Every reconciliation loop re-asserts the binding, except a `WarpgateUserRole` with `driftPolicy: Ignore`, which is applied once per generation.
 
 **Scenarios:**
 - **Given** a `WarpgateUserRole` that was already bound **When** the controller reconciles again **Then** it calls the create-binding API again without error and remains `Ready=True`.
+- **Given** a `WarpgateUserRole` with `driftPolicy: Ignore` whose generation, user and role are already applied **When** the controller reconciles again **Then** it makes no binding calls, so a revoke in the Warpgate admin UI stays, and it remains `Ready=True`.
+- **Given** a `WarpgateUserRole` with `driftPolicy: Ignore` **When** its spec changes **Then** the controller applies the binding and expiry once for the new generation.
 
 ### REQ-BIND-005: Finalizer-Based Cleanup
 **Status:** ADDED
