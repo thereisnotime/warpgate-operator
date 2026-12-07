@@ -49,6 +49,17 @@ jobs:
           kubectl wait --for=condition=Available deployment/cert-manager -n cert-manager --timeout=180s
           kubectl wait --for=condition=Available deployment/cert-manager-webhook -n cert-manager --timeout=180s
           kubectl wait --for=condition=Available deployment/cert-manager-cainjector -n cert-manager --timeout=180s
+          # Deployments go Available before the webhook serves; retry a dry-run
+          # until it is actually admitting requests.
+          for _ in $(seq 1 30); do
+            if printf '%s\n' 'apiVersion: cert-manager.io/v1' 'kind: Issuer' \
+              'metadata: {name: webhook-probe, namespace: default}' 'spec: {selfSigned: {}}' \
+              | kubectl apply --dry-run=server -f - >/dev/null 2>&1; then
+              echo "cert-manager webhook ready"; exit 0
+            fi
+            sleep 5
+          done
+          echo "cert-manager webhook not ready after 150s" >&2; exit 1
 
       - name: Run E2E tests
         env:

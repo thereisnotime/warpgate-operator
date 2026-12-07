@@ -116,6 +116,17 @@ jobs:
         run: |
           kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.17.2/cert-manager.yaml
           kubectl wait --for=condition=Available deployment --all -n cert-manager --timeout=120s
+          # Deployments go Available before the webhook serves; retry a dry-run
+          # until it is actually admitting requests.
+          for _ in $(seq 1 30); do
+            if printf '%s\n' 'apiVersion: cert-manager.io/v1' 'kind: Issuer' \
+              'metadata: {name: webhook-probe, namespace: default}' 'spec: {selfSigned: {}}' \
+              | kubectl apply --dry-run=server -f - >/dev/null 2>&1; then
+              echo "cert-manager webhook ready"; exit 0
+            fi
+            sleep 5
+          done
+          echo "cert-manager webhook not ready after 150s" >&2; exit 1
 
       - name: Install and test chart
         run: ct install --charts charts/warpgate-operator
