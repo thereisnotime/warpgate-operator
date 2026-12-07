@@ -24,7 +24,7 @@ import (
 // DefaultWarpgateVersion is the Warpgate image tag deployed when a
 // WarpgateInstance pins neither spec.version nor spec.image. Kept current so new
 // instances land on a maintained, distroless Warpgate release by default.
-const DefaultWarpgateVersion = "0.30.6"
+const DefaultWarpgateVersion = "0.31.1"
 
 // DefaultSeedImage is the utility image used by the config-seed init container on
 // shell-less (distroless, Warpgate >= 0.27) deployments. It must ship a POSIX
@@ -37,7 +37,7 @@ type WarpgateInstanceSpec struct {
 	// version is the Warpgate image tag to deploy (e.g. "0.21.1", "latest").
 	// Defaults to the operator's current default when omitted.
 	// +optional
-	// +kubebuilder:default="0.30.6"
+	// +kubebuilder:default="0.31.1"
 	Version string `json:"version,omitempty"`
 
 	// image overrides the full image reference. Defaults to ghcr.io/warp-tech/warpgate:<version>.
