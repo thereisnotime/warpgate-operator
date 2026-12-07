@@ -55,4 +55,5 @@ The following rules are enforced by the admission webhook on create and update:
 - The user and role referenced by `username` and `roleName` must already exist in Warpgate (either managed by corresponding CRs or created externally).
 - The operator resolves names to UUIDs and stores them in `status.userID` and `status.roleID`.
 - Deleting the CR removes the user-role binding from Warpgate via the finalizer.
-- Warpgate's add-role call reactivates a revoked assignment, so with `driftPolicy: Revert` a revoke made in the admin UI lasts only until the next reconcile. Use `Ignore` for time-bound grants that an admin must be able to cut short.
+- Warpgate's add-role call reactivates a revoked assignment, so with `driftPolicy: Revert` a revoke made in the
+  admin UI lasts only until the next reconcile. Use `Ignore` for time-bound grants that an admin must be able to cut short.
