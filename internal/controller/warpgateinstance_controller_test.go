@@ -17,6 +17,8 @@ limitations under the License.
 package controller
 
 import (
+	"strings"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -1990,6 +1992,89 @@ var _ = Describe("WarpgateInstance Controller", func() {
 			yaml := reconciler.buildWarpgateConfig(inst)
 			Expect(yaml).To(ContainSubstring("kubernetes:"))
 			Expect(yaml).NotTo(ContainSubstring("external_host"))
+		})
+	})
+
+	// -----------------------------------------------------------------------
+	// 10d. proxy_protocol on the protocol listeners
+	// Behind a TCP proxy (TLS passthrough) Warpgate only sees the proxy's
+	// address; proxy_protocol lets it read the client address from the PROXY
+	// header the proxy sends.
+	// -----------------------------------------------------------------------
+	Context("buildWarpgateConfig listener proxy protocol", func() {
+		base := func(name string) *warpgatev1alpha1.WarpgateInstance {
+			return &warpgatev1alpha1.WarpgateInstance{
+				ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace},
+				Spec: warpgatev1alpha1.WarpgateInstanceSpec{
+					Version:                "0.30.6",
+					AdminPasswordSecretRef: warpgatev1alpha1.SecretKeyRef{Name: "dummy"},
+					HTTP:                   &warpgatev1alpha1.HTTPListenerSpec{Enabled: boolPtr(true), Port: int32Ptr(8888)},
+					Kubernetes:             &warpgatev1alpha1.ProtocolListenerSpec{Enabled: boolPtr(true), Port: int32Ptr(8443)},
+					MySQL:                  &warpgatev1alpha1.ProtocolListenerSpec{Enabled: boolPtr(true), Port: int32Ptr(33306)},
+					PostgreSQL:             &warpgatev1alpha1.ProtocolListenerSpec{Enabled: boolPtr(true), Port: int32Ptr(55432)},
+					TLS:                    &warpgatev1alpha1.InstanceTLSSpec{CertManager: boolPtr(false)},
+				},
+			}
+		}
+		// block returns one top-level section of the rendered config.
+		block := func(config, name string) string {
+			_, rest, found := strings.Cut(config, name+":\n")
+			Expect(found).To(BeTrue(), "section %s is missing", name)
+			var out strings.Builder
+			for _, line := range strings.SplitAfter(rest, "\n") {
+				if !strings.HasPrefix(line, "  ") {
+					break
+				}
+				out.WriteString(line)
+			}
+			return out.String()
+		}
+
+		It("omits proxy_protocol when it is unset or false", func() {
+			inst := base("pp-off")
+			Expect(reconciler.buildWarpgateConfig(inst)).NotTo(ContainSubstring("proxy_protocol"))
+			inst.Spec.Kubernetes.ProxyProtocol = boolPtr(false)
+			Expect(reconciler.buildWarpgateConfig(inst)).NotTo(ContainSubstring("proxy_protocol"))
+		})
+
+		It("sets proxy_protocol only on the listener that asks for it", func() {
+			inst := base("pp-k8s")
+			inst.Spec.Kubernetes.ProxyProtocol = boolPtr(true)
+			config := reconciler.buildWarpgateConfig(inst)
+			Expect(block(config, "kubernetes")).To(ContainSubstring("  proxy_protocol: true\n"))
+			Expect(block(config, "mysql")).NotTo(ContainSubstring("proxy_protocol"))
+			Expect(block(config, "postgres")).NotTo(ContainSubstring("proxy_protocol"))
+			Expect(block(config, "http")).NotTo(ContainSubstring("proxy_protocol"))
+			Expect(block(config, "ssh")).NotTo(ContainSubstring("proxy_protocol"))
+		})
+
+		It("sets proxy_protocol on the mysql and postgres listeners", func() {
+			inst := base("pp-db")
+			inst.Spec.MySQL.ProxyProtocol = boolPtr(true)
+			inst.Spec.PostgreSQL.ProxyProtocol = boolPtr(true)
+			config := reconciler.buildWarpgateConfig(inst)
+			Expect(block(config, "mysql")).To(ContainSubstring("  proxy_protocol: true\n"))
+			Expect(block(config, "postgres")).To(ContainSubstring("  proxy_protocol: true\n"))
+			Expect(block(config, "kubernetes")).NotTo(ContainSubstring("proxy_protocol"))
+		})
+
+		It("keeps the rendered config valid YAML with the kubernetes external host set", func() {
+			inst := base("pp-yaml")
+			inst.Spec.Kubernetes.ProxyProtocol = boolPtr(true)
+			inst.Spec.Kubernetes.ExternalHost = "k8s-gate.example.com"
+			var parsed map[string]any
+			Expect(sigsyaml.Unmarshal([]byte(reconciler.buildWarpgateConfig(inst)), &parsed)).To(Succeed())
+			k8s, ok := parsed["kubernetes"].(map[string]any)
+			Expect(ok).To(BeTrue())
+			Expect(k8s["proxy_protocol"]).To(BeTrue())
+			Expect(k8s["external_host"]).To(Equal("k8s-gate.example.com"))
+		})
+
+		It("changes the config hash so the pods roll when it is switched on", func() {
+			off := base("pp-hash")
+			on := base("pp-hash")
+			on.Spec.Kubernetes.ProxyProtocol = boolPtr(true)
+			Expect(configHash(on)).NotTo(Equal(configHash(off)))
 		})
 	})
 

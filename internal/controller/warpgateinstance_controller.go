@@ -457,6 +457,12 @@ func instanceKubernetesExternalPort(inst *warpgatev1alpha1.WarpgateInstance) (in
 	return 0, false
 }
 
+// listenerProxyProtocol reports whether a protocol listener should expect a
+// PROXY protocol header from its peer.
+func listenerProxyProtocol(l *warpgatev1alpha1.ProtocolListenerSpec) bool {
+	return l != nil && l.ProxyProtocol != nil && *l.ProxyProtocol
+}
+
 func instanceStorageSize(inst *warpgatev1alpha1.WarpgateInstance) string {
 	if inst.Spec.Storage != nil && inst.Spec.Storage.Size != "" {
 		return inst.Spec.Storage.Size
@@ -591,6 +597,10 @@ func configHash(inst *warpgatev1alpha1.WarpgateInstance) string {
 	if ep, ok := instanceKubernetesExternalPort(inst); ok {
 		h.Write(fmt.Appendf(nil, "k8sextport=%d", ep))
 	}
+	h.Write(fmt.Appendf(nil, "proxyproto=%v%v%v",
+		listenerProxyProtocol(inst.Spec.MySQL),
+		listenerProxyProtocol(inst.Spec.PostgreSQL),
+		listenerProxyProtocol(inst.Spec.Kubernetes)))
 	h.Write([]byte(inst.Spec.ConfigOverride))
 	if sc := podSecurityContext(inst); sc != nil {
 		if sc.FSGroup != nil {
@@ -812,6 +822,14 @@ func (r *WarpgateInstanceReconciler) buildWarpgateConfig(inst *warpgatev1alpha1.
 			b.WriteString("  key: /data/tls.key.pem\n")
 		}
 	}
+	// proxyProtocol adds proxy_protocol to the block listener just wrote. The
+	// key is left out when it is off, so the config is unchanged for instances
+	// that do not use it.
+	proxyProtocol := func(l *warpgatev1alpha1.ProtocolListenerSpec) {
+		if listenerProxyProtocol(l) {
+			b.WriteString("  proxy_protocol: true\n")
+		}
+	}
 
 	// HTTP has no enable switch in Warpgate; the admin UI always listens.
 	b.WriteString("http:\n")
@@ -825,12 +843,15 @@ func (r *WarpgateInstanceReconciler) buildWarpgateConfig(inst *warpgatev1alpha1.
 	listener("ssh", sshEnabled(inst), instanceSSHPort(inst), false)
 	if mysqlEnabled(inst) {
 		listener("mysql", true, instanceMySQLPort(inst), true)
+		proxyProtocol(inst.Spec.MySQL)
 	}
 	if pgEnabled(inst) {
 		listener("postgres", true, instancePGPort(inst), true)
+		proxyProtocol(inst.Spec.PostgreSQL)
 	}
 	if kubernetesEnabled(inst) {
 		listener("kubernetes", true, instanceKubernetesPort(inst), true)
+		proxyProtocol(inst.Spec.Kubernetes)
 		// external_host/external_port put the kubeconfig server URL on a
 		// dedicated public name/port (e.g. a TLS-passthrough SNI host on 443)
 		// instead of the gate's HTTP host and the in-cluster listener port.

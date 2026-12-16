@@ -34,6 +34,7 @@ CRDs like `WarpgateRole` and `WarpgateUser` can reference the deployed instance 
 | `mysql.port` | `int32` | No | - | Container port for MySQL proxy |
 | `postgresql.enabled` | `bool` | No | - | Enable the PostgreSQL protocol proxy listener |
 | `postgresql.port` | `int32` | No | - | Container port for PostgreSQL proxy |
+| `kubernetes.proxyProtocol`, `mysql.proxyProtocol`, `postgresql.proxyProtocol` | `bool` | No | `false` | Expect a PROXY protocol (v1/v2) header on every connection to that listener, so Warpgate logs the real client address behind a TCP proxy. See notes |
 | `storage.size` | `string` | No | `1Gi` | PVC size for Warpgate data |
 | `storage.storageClassName` | `string` | No | cluster default | StorageClass override |
 | `tls.certManager` | `bool` | No | `true` | Enable automatic TLS via cert-manager |
@@ -269,6 +270,15 @@ is `https://<externalHost>/@warpgate/api/sso/return`.
   non-root `securityContext`. The seed also removes the old `/data/warpgate.yaml` before rewriting it, so a volume
   left with a wrong-owner file by an earlier operator version self-heals on the next reconcile without manual PVC
   surgery.
+- **PROXY protocol:** behind a TCP proxy that does not terminate TLS (an ingress doing TLS passthrough, a TCP load
+  balancer), Warpgate sees the proxy's address as the client of every session. Set `proxyProtocol: true` on the
+  `kubernetes`, `mysql` or `postgresql` listener and have the proxy send a PROXY protocol header to it, and the
+  audit log and sessions carry the real client address. Both sides have to change together: with the option on,
+  the listener rejects connections that arrive without the header, and with it off a header breaks the TLS
+  handshake. Enable it only when nothing connects to that listener directly, and keep the listener unreachable
+  for untrusted clients, because whoever can connect can claim any source address. Needs Warpgate 0.27 or newer.
+  The `http` listener has no such field: the pod's probes and the operator's own API connection reach it without
+  a header.
 - **cert-manager integration:** When `tls.certManager` is true (the default), the operator creates a `Certificate`
   resource for TLS. If no `tls.issuerRef` is provided, a self-signed `Issuer` is created automatically. The
   Certificate's Secret (`<name>-tls`) is mounted into the pod and copied into `/data` by the init container, so
