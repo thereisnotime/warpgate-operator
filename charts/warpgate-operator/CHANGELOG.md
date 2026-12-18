@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.9](https://github.com/thereisnotime/warpgate-operator/compare/warpgate-operator-v0.5.8...warpgate-operator-v0.5.9) (2026-12-18)
+
+
+### Features
+
+* **instance:** add proxyProtocol to the protocol listeners ([#199](https://github.com/thereisnotime/warpgate-operator/issues/199)) ([257c13d](https://github.com/thereisnotime/warpgate-operator/commit/257c13d6c336954228f8156572a7e3927e2eae30))
+
 ## [0.5.8](https://github.com/thereisnotime/warpgate-operator/compare/warpgate-operator-v0.5.7...warpgate-operator-v0.5.8) (2026-12-07)
 
 

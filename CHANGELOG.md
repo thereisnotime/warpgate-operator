@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.11](https://github.com/thereisnotime/warpgate-operator/compare/v0.5.10...v0.5.11) (2026-12-18)
+
+
+### Features
+
+* **instance:** add proxyProtocol to the protocol listeners ([#199](https://github.com/thereisnotime/warpgate-operator/issues/199)) ([257c13d](https://github.com/thereisnotime/warpgate-operator/commit/257c13d6c336954228f8156572a7e3927e2eae30))
+
+
+### Bug Fixes
+
+* **deps:** bump golang.org/x/net to v0.64.0 ([#201](https://github.com/thereisnotime/warpgate-operator/issues/201)) ([f07e628](https://github.com/thereisnotime/warpgate-operator/commit/f07e6282a68a086cc9c614a2da4624ab6e73d7b0))
+* **instance:** remove the cert-manager Certificate and Issuer when tls.certManager is turned off ([#200](https://github.com/thereisnotime/warpgate-operator/issues/200)) ([c8e8c69](https://github.com/thereisnotime/warpgate-operator/commit/c8e8c690798d243b50ef7edf257240c4f0243cc1))
+
 ## [0.5.10](https://github.com/thereisnotime/warpgate-operator/compare/v0.5.9...v0.5.10) (2026-12-07)
 
 
