@@ -154,6 +154,9 @@ func (r *WarpgateInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Req
 			_ = r.Status().Update(ctx, &inst)
 			return ctrl.Result{}, err
 		}
+	} else if err := r.removeCertManagerResources(ctx, &inst); err != nil {
+		log.Error(err, "failed to remove cert-manager resources")
+		return ctrl.Result{}, err
 	}
 
 	// The pod mounts the cert-manager Secret, so hold the Deployment back until
@@ -1855,6 +1858,38 @@ func (r *WarpgateInstanceReconciler) ensureCertManagerResources(ctx context.Cont
 	}
 
 	return r.ensureCertificate(ctx, inst, issuerRefName)
+}
+
+// removeCertManagerResources deletes the Certificate and self-signed Issuer
+// this instance created while tls.certManager was on. Turning it off left them
+// behind: a Certificate that still carried a public issuer and the internal
+// Service SANs kept failing ACME orders forever. Only objects this instance
+// controls are deleted, and a cluster without the cert-manager CRDs is fine.
+func (r *WarpgateInstanceReconciler) removeCertManagerResources(ctx context.Context, inst *warpgatev1alpha1.WarpgateInstance) error {
+	for _, obj := range []struct {
+		gvk  schema.GroupVersionKind
+		name string
+	}{
+		{certificateGVK, inst.Name + "-tls"},
+		{issuerGVK, inst.Name + "-selfsigned"},
+	} {
+		existing := &unstructured.Unstructured{}
+		existing.SetGroupVersionKind(obj.gvk)
+		err := r.Get(ctx, types.NamespacedName{Name: obj.name, Namespace: inst.Namespace}, existing)
+		if apierrors.IsNotFound(err) || meta.IsNoMatchError(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if !metav1.IsControlledBy(existing, inst) {
+			continue
+		}
+		if err := r.Delete(ctx, existing); err != nil && !apierrors.IsNotFound(err) {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *WarpgateInstanceReconciler) ensureSelfSignedIssuer(ctx context.Context, inst *warpgatev1alpha1.WarpgateInstance) error {
