@@ -352,6 +352,14 @@ type ProtocolListenerSpec struct {
 	// back to the listener port.
 	// +optional
 	ExternalPort *int32 `json:"externalPort,omitempty"`
+	// proxyProtocol makes the listener expect a HAProxy PROXY protocol (v1/v2)
+	// header on every connection, so Warpgate records the real client address
+	// instead of the address of the TCP proxy in front of it (e.g. an ingress
+	// doing TLS passthrough). Enable it only when everything that connects to
+	// this listener sends the header: connections without one are rejected.
+	// Needs Warpgate 0.27 or newer. Defaults to false.
+	// +optional
+	ProxyProtocol *bool `json:"proxyProtocol,omitempty"`
 	// serviceType is the Kubernetes Service type (ClusterIP, NodePort, LoadBalancer). Defaults to ClusterIP.
 	// +optional
 	// +kubebuilder:default="ClusterIP"
