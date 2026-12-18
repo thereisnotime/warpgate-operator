@@ -21,6 +21,7 @@ import (
 	. "github.com/onsi/gomega"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
@@ -132,6 +133,50 @@ var _ = Describe("cert-manager TLS", func() {
 		Expect(k8sClient.Get(ctx, nn, &deploy)).NotTo(Succeed())
 		var conn warpgatev1alpha1.WarpgateConnection
 		Expect(k8sClient.Get(ctx, types.NamespacedName{Name: connName, Namespace: testNamespace}, &conn)).NotTo(Succeed())
+	})
+
+	It("removes its Certificate and Issuer when cert-manager is turned off", func() {
+		Expect(k8sClient.Create(ctx, newInstance(&warpgatev1alpha1.InstanceTLSSpec{CertManager: boolPtr(true)}))).To(Succeed())
+		_, err := reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: nn})
+		Expect(err).NotTo(HaveOccurred())
+
+		certKey := types.NamespacedName{Name: tlsSecret, Namespace: testNamespace}
+		issuerKey := types.NamespacedName{Name: instName + "-selfsigned", Namespace: testNamespace}
+		cert := &unstructured.Unstructured{}
+		cert.SetGroupVersionKind(certificateGVK)
+		issuer := &unstructured.Unstructured{}
+		issuer.SetGroupVersionKind(issuerGVK)
+		Expect(k8sClient.Get(ctx, certKey, cert)).To(Succeed())
+		Expect(k8sClient.Get(ctx, issuerKey, issuer)).To(Succeed())
+
+		var inst warpgatev1alpha1.WarpgateInstance
+		Expect(k8sClient.Get(ctx, nn, &inst)).To(Succeed())
+		inst.Spec.TLS.CertManager = boolPtr(false)
+		Expect(k8sClient.Update(ctx, &inst)).To(Succeed())
+		_, _ = reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: nn})
+
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, certKey, cert))).To(BeTrue())
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, issuerKey, issuer))).To(BeTrue())
+	})
+
+	It("leaves a Certificate it does not own alone when cert-manager is off", func() {
+		foreign := &unstructured.Unstructured{}
+		foreign.SetGroupVersionKind(certificateGVK)
+		foreign.SetName(tlsSecret)
+		foreign.SetNamespace(testNamespace)
+		Expect(unstructured.SetNestedField(foreign.Object, map[string]any{
+			"secretName": tlsSecret,
+			"dnsNames":   []any{"example.com"},
+			"issuerRef":  map[string]any{"name": "someone-else"},
+		}, "spec")).To(Succeed())
+		Expect(k8sClient.Create(ctx, foreign)).To(Succeed())
+
+		Expect(k8sClient.Create(ctx, newInstance(&warpgatev1alpha1.InstanceTLSSpec{CertManager: boolPtr(false)}))).To(Succeed())
+		_, _ = reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: nn})
+
+		got := &unstructured.Unstructured{}
+		got.SetGroupVersionKind(certificateGVK)
+		Expect(k8sClient.Get(ctx, types.NamespacedName{Name: tlsSecret, Namespace: testNamespace}, got)).To(Succeed())
 	})
 
 	It("keeps waiting while the Secret has no key pair yet", func() {
