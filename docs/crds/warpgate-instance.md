@@ -34,7 +34,7 @@ CRDs like `WarpgateRole` and `WarpgateUser` can reference the deployed instance 
 | `mysql.port` | `int32` | No | - | Container port for MySQL proxy |
 | `postgresql.enabled` | `bool` | No | - | Enable the PostgreSQL protocol proxy listener |
 | `postgresql.port` | `int32` | No | - | Container port for PostgreSQL proxy |
-| `kubernetes.proxyProtocol`, `mysql.proxyProtocol`, `postgresql.proxyProtocol` | `bool` | No | `false` | Expect a PROXY protocol (v1/v2) header on every connection to that listener, so Warpgate logs the real client address behind a TCP proxy. See notes |
+| `kubernetes.proxyProtocol`, `mysql.proxyProtocol`, `postgresql.proxyProtocol` | `bool` | No | `false` | Expect a PROXY protocol header on the listener to log real client addresses. See notes |
 | `storage.size` | `string` | No | `1Gi` | PVC size for Warpgate data |
 | `storage.storageClassName` | `string` | No | cluster default | StorageClass override |
 | `tls.certManager` | `bool` | No | `true` | Enable automatic TLS via cert-manager |
