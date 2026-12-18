@@ -1,7 +1,7 @@
 # Build the manager binary
 # The builder runs on the build host and cross-compiles for TARGETARCH, so a
 # multi-arch build needs no emulation (the final stage has no RUN steps).
-FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.4 AS builder
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.5 AS builder
 ARG TARGETOS
 ARG TARGETARCH
 
