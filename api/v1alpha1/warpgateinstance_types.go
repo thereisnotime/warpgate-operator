@@ -24,13 +24,13 @@ import (
 // DefaultWarpgateVersion is the Warpgate image tag deployed when a
 // WarpgateInstance pins neither spec.version nor spec.image. Kept current so new
 // instances land on a maintained, distroless Warpgate release by default.
-const DefaultWarpgateVersion = "0.31.1"
+const DefaultWarpgateVersion = "0.32.0"
 
 // DefaultSeedImage is the utility image used by the config-seed init container on
 // shell-less (distroless, Warpgate >= 0.27) deployments. It must ship a POSIX
 // shell plus cp/sed/awk; busybox does. Pinned by multi-arch manifest digest so
 // the seed step is reproducible and independent of the Warpgate image.
-const DefaultSeedImage = "docker.io/library/busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+const DefaultSeedImage = "docker.io/library/busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5"
 
 // WarpgateInstanceSpec defines the desired state of a Warpgate deployment.
 // +kubebuilder:validation:XValidation:rule="!has(self.recordings) || !has(self.createConnection) || self.createConnection",message="recordings requires createConnection, the operator applies it through the auto-created WarpgateConnection"
@@ -38,7 +38,7 @@ type WarpgateInstanceSpec struct {
 	// version is the Warpgate image tag to deploy (e.g. "0.21.1", "latest").
 	// Defaults to the operator's current default when omitted.
 	// +optional
-	// +kubebuilder:default="0.31.1"
+	// +kubebuilder:default="0.32.0"
 	Version string `json:"version,omitempty"`
 
 	// image overrides the full image reference. Defaults to ghcr.io/warp-tech/warpgate:<version>.
