@@ -22,6 +22,7 @@ import (
 	"crypto/x509"
 	"fmt"
 	"sync"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -31,6 +32,13 @@ import (
 	"github.com/thereisnotime/warpgate-operator/internal/scope"
 	"github.com/thereisnotime/warpgate-operator/internal/warpgate"
 )
+
+// readyCondition is the condition type every resource reports its state on.
+const readyCondition = "Ready"
+
+// recreateRequeue is the delay before recreating an object that was deleted in
+// Warpgate behind the operator's back.
+const recreateRequeue = time.Second
 
 // clientCache keeps one long-lived warpgate.Client (and so one HTTP connection
 // pool) per WarpgateConnection. Building a client per reconcile used to leak a

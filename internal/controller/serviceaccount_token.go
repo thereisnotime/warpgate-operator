@@ -86,8 +86,7 @@ func newTokenError(reason string, format string, args ...any) error {
 
 // tokenErrorReason returns the condition reason carried by err, if it is a tokenError.
 func tokenErrorReason(err error) (string, bool) {
-	var te *tokenError
-	if errors.As(err, &te) {
+	if te, ok := errors.AsType[*tokenError](err); ok {
 		return te.reason, true
 	}
 	return "", false

@@ -143,7 +143,7 @@ func (r *WarpgateTargetRoleReconciler) Reconcile(ctx context.Context, req ctrl.R
 
 func setTargetRoleCondition(tr *warpgatev1alpha1.WarpgateTargetRole, status metav1.ConditionStatus, reason, message string) {
 	condition := metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             status,
 		ObservedGeneration: tr.Generation,
 		LastTransitionTime: metav1.Now(),

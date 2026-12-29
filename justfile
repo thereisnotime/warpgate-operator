@@ -16,11 +16,11 @@ minikube_memory := env("MINIKUBE_MEMORY", "4096")
 minikube_k8s_version := env("MINIKUBE_K8S_VERSION", "stable")
 
 # Tool versions
-kustomize_version := "v5.8.1"
-controller_tools_version := "v0.20.1"
-golangci_lint_version := "v2.8.0"
-gosec_version := "v2.25.0"
-govulncheck_version := "v1.1.4"
+kustomize_version := "v5.8.3"
+controller_tools_version := "v0.23.0"
+golangci_lint_version := "v2.16.0"
+gosec_version := "v2.31.0"
+govulncheck_version := "v1.11.0"
 
 # Build-time version info (injected via ldflags)
 version := `git describe --tags --always --dirty 2>/dev/null || echo "dev"`

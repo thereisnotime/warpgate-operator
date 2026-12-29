@@ -62,7 +62,7 @@ func (r *WarpgatePublicKeyCredentialReconciler) Reconcile(ctx context.Context, r
 	if err != nil {
 		log.Error(err, "failed to get warpgate client")
 		meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             secretErrorReason(err, "ClientError"),
 			Message:            fmt.Sprintf("Failed to get Warpgate client: %v", err),
@@ -103,7 +103,7 @@ func (r *WarpgatePublicKeyCredentialReconciler) Reconcile(ctx context.Context, r
 	if err != nil {
 		log.Error(err, "failed to resolve user by username", "username", cred.Spec.Username)
 		meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             "UserNotFound",
 			Message:            fmt.Sprintf("Failed to resolve user %q: %v", cred.Spec.Username, err),
@@ -125,7 +125,7 @@ func (r *WarpgatePublicKeyCredentialReconciler) Reconcile(ctx context.Context, r
 		if err != nil {
 			log.Error(err, "failed to create public key credential in Warpgate")
 			meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "CreateFailed",
 				Message:            fmt.Sprintf("Failed to create public key credential: %v", err),
@@ -143,18 +143,18 @@ func (r *WarpgatePublicKeyCredentialReconciler) Reconcile(ctx context.Context, r
 				log.Info("public key credential not found in Warpgate, will recreate", "credentialID", cred.Status.CredentialID)
 				cred.Status.CredentialID = ""
 				meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-					Type:               "Ready",
+					Type:               readyCondition,
 					Status:             metav1.ConditionFalse,
 					Reason:             "NotFound",
 					Message:            "Credential was deleted externally, will recreate on next reconcile",
 					ObservedGeneration: cred.Generation,
 				})
 				_ = r.Status().Update(ctx, &cred)
-				return ctrl.Result{Requeue: true}, nil
+				return ctrl.Result{RequeueAfter: recreateRequeue}, nil
 			}
 			log.Error(err, "failed to update public key credential in Warpgate")
 			meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "UpdateFailed",
 				Message:            fmt.Sprintf("Failed to update public key credential: %v", err),
@@ -168,7 +168,7 @@ func (r *WarpgatePublicKeyCredentialReconciler) Reconcile(ctx context.Context, r
 
 	// Mark as ready.
 	meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             metav1.ConditionTrue,
 		Reason:             "Reconciled",
 		Message:            "Public key credential is in sync with Warpgate",
