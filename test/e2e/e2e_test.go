@@ -372,6 +372,13 @@ spec:
 `)
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Failed to apply WarpgateInstance")
+			// Wait for the deletion: the operator has to clear the finalizer before
+			// AfterAll removes it, or deleting the CRDs hangs forever.
+			DeferCleanup(func() {
+				_, err := utils.Run(exec.Command("kubectl", "delete", "warpgateinstance", "wg-e2e",
+					"-n", instNS, "--timeout=60s"))
+				Expect(err).NotTo(HaveOccurred(), "WarpgateInstance was not deleted")
+			})
 
 			By("waiting for the Warpgate Deployment to become Available (config loaded by the non-root user)")
 			verifyInstanceAvailable := func(g Gomega) {
