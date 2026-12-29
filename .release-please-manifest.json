@@ -1,4 +1,4 @@
 {
-  ".": "0.5.11",
-  "charts/warpgate-operator": "0.5.9"
+  ".": "0.5.12",
+  "charts/warpgate-operator": "0.5.10"
 }

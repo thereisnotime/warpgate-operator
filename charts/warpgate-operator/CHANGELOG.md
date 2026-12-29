@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.10](https://github.com/thereisnotime/warpgate-operator/compare/warpgate-operator-v0.5.9...warpgate-operator-v0.5.10) (2026-12-29)
+
+
+### Features
+
+* **instance:** configure session recordings and S3 storage ([63f8fb5](https://github.com/thereisnotime/warpgate-operator/commit/63f8fb5ebe6c21daa688a750a2f01b776521d01a)), refs [#208](https://github.com/thereisnotime/warpgate-operator/issues/208)
+* **instance:** default to Warpgate 0.32.0 ([09f11d1](https://github.com/thereisnotime/warpgate-operator/commit/09f11d11c61be5f4371deef1f2b7fd89e8c23a61))
+
+
+### Dependencies
+
+* **deps:** bump Go to 1.27.5, Go modules, CI actions and tooling ([c798847](https://github.com/thereisnotime/warpgate-operator/commit/c798847022ea13108e92bc684ace62e7314c92a5))
+
 ## [0.5.9](https://github.com/thereisnotime/warpgate-operator/compare/warpgate-operator-v0.5.8...warpgate-operator-v0.5.9) (2026-12-18)
 
 
