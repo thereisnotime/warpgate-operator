@@ -9,11 +9,11 @@ CRDs like `WarpgateRole` and `WarpgateUser` can reference the deployed instance 
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| `version` | `string` | No | `0.31.1` | Warpgate image tag to deploy (e.g. `0.26.0`, `0.31.1`, `latest`) |
+| `version` | `string` | No | `0.32.0` | Warpgate image tag to deploy (e.g. `0.26.0`, `0.32.0`, `latest`) |
 
 > Warpgate's ghcr tags carry **no** leading `v` (e.g.
-> `ghcr.io/warp-tech/warpgate:0.31.1`). When `version` and `image` are both
-> omitted the operator deploys its current default (`0.31.1`). The operator
+> `ghcr.io/warp-tech/warpgate:0.32.0`). When `version` and `image` are both
+> omitted the operator deploys its current default (`0.32.0`). The operator
 > supports both the shell-bearing images (<= 0.26) and the distroless images
 > (>= 0.27, including 0.30.x): config seeding adapts automatically, so you can
 > pin any published tag (k8s targets since 0.21, `--skip-securing-files` since

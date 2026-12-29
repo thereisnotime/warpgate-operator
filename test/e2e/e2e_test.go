@@ -352,7 +352,7 @@ metadata:
   name: wg-e2e
   namespace: warpgate-instance-e2e
 spec:
-  version: "0.31.1"
+  version: "0.32.0"
   adminPasswordSecretRef:
     name: wg-admin
     key: password
