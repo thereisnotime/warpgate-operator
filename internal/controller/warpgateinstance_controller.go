@@ -40,10 +40,12 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/yaml"
 
@@ -205,18 +207,33 @@ func (r *WarpgateInstanceReconciler) Reconcile(ctx context.Context, req ctrl.Req
 		}
 	}
 
-	r.refreshStatus(ctx, &inst)
-
-	if inst.Status.ReadyReplicas > 0 {
-		r.setCondition(&inst, metav1.ConditionTrue, "Available", "Warpgate instance is running")
-	} else {
-		r.setCondition(&inst, metav1.ConditionFalse, "Unavailable", "Deployment has no ready replicas")
-	}
-	if err := r.Status().Update(ctx, &inst); err != nil {
+	if err := r.reconcileRunning(ctx, &inst); err != nil {
 		return ctrl.Result{}, err
 	}
 
 	return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+}
+
+// reconcileRunning runs once all resources are in place: it reports whether the
+// instance is up, applies the settings that need a running Warpgate, and
+// persists the status.
+func (r *WarpgateInstanceReconciler) reconcileRunning(ctx context.Context, inst *warpgatev1alpha1.WarpgateInstance) error {
+	r.refreshStatus(ctx, inst)
+
+	if inst.Status.ReadyReplicas > 0 {
+		r.setCondition(inst, metav1.ConditionTrue, "Available", "Warpgate instance is running")
+	} else {
+		r.setCondition(inst, metav1.ConditionFalse, "Unavailable", "Deployment has no ready replicas")
+	}
+	// Reported on its own condition: Warpgate itself is up either way.
+	recordingsErr := r.reconcileRecordings(ctx, inst)
+	if err := r.Status().Update(ctx, inst); err != nil {
+		return err
+	}
+	if recordingsErr != nil {
+		return fmt.Errorf("configuring session recordings: %w", recordingsErr)
+	}
+	return nil
 }
 
 // ---------------------------------------------------------------------------
@@ -902,7 +919,8 @@ func (r *WarpgateInstanceReconciler) buildWarpgateConfig(inst *warpgatev1alpha1.
 	}
 
 	// Session recording lives in Warpgate's database parameters, not the config
-	// file; it is seeded through unattended-setup (see the init script).
+	// file; recordSessions is seeded through unattended-setup (see the init
+	// script) and recordings is applied over the API (see reconcileRecordings).
 
 	// SSO providers. Each client_secret is a sentinel the init script swaps for
 	// the real value from the environment, so it never sits in the ConfigMap.
@@ -1075,7 +1093,7 @@ func (r *WarpgateInstanceReconciler) buildDeployment(inst *warpgatev1alpha1.Warp
 		setupCmd += ` --database-url "${DATABASE_URL}"`
 	}
 	if inst.Spec.RecordSessions != nil && *inst.Spec.RecordSessions {
-		// ponytail: seeded at first setup only; later toggles need the admin UI or parameters API
+		// Seeded at first setup only; spec.recordings covers later changes.
 		setupCmd += ` --record-sessions`
 	}
 	if inst.Spec.SSHKeysSecretName != "" {
@@ -2166,29 +2184,34 @@ func (r *WarpgateInstanceReconciler) setCondition(inst *warpgatev1alpha1.Warpgat
 // It watches Deployments and Services owned by WarpgateInstance.
 func (r *WarpgateInstanceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&warpgatev1alpha1.WarpgateInstance{}).
+		// Only spec changes: a storage failure message can differ on every attempt
+		// (it carries a request ID), and reacting to our own status update would
+		// then retry in a tight loop instead of backing off.
+		For(&warpgatev1alpha1.WarpgateInstance{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Owns(&appsv1.Deployment{}).
 		Owns(&corev1.Service{}).
 		Owns(&corev1.ConfigMap{}).
 		Owns(&corev1.PersistentVolumeClaim{}).
 		Owns(&warpgatev1alpha1.WarpgateConnection{}).
-		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.instancesForTLSSecret)).
+		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.instancesForSecret)).
 		Named("warpgateinstance").
 		Complete(r)
 }
 
-// instancesForTLSSecret maps a Secret to the instances that serve it, so an
-// instance waiting on cert-manager reconciles as soon as the Secret is issued
-// and a renewed certificate rolls the pods.
-func (r *WarpgateInstanceReconciler) instancesForTLSSecret(ctx context.Context, obj client.Object) []reconcile.Request {
+// instancesForSecret maps a Secret to the instances that serve it as their TLS
+// certificate or read their recording storage credentials from it. An instance
+// waiting on cert-manager then reconciles as soon as the Secret is issued, a
+// renewed certificate rolls the pods, and rotated S3 credentials get applied.
+func (r *WarpgateInstanceReconciler) instancesForSecret(ctx context.Context, obj client.Object) []reconcile.Request {
 	var list warpgatev1alpha1.WarpgateInstanceList
 	if err := r.List(ctx, &list, client.InNamespace(obj.GetNamespace())); err != nil {
 		return nil
 	}
 	var reqs []reconcile.Request
 	for i := range list.Items {
-		if servedTLSSecret(&list.Items[i]) == obj.GetName() {
-			reqs = append(reqs, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&list.Items[i])})
+		inst := &list.Items[i]
+		if obj.GetName() == servedTLSSecret(inst) || obj.GetName() == recordingsSecret(inst) {
+			reqs = append(reqs, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(inst)})
 		}
 	}
 	return reqs

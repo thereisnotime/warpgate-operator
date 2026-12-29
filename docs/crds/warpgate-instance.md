@@ -51,6 +51,49 @@ CRDs like `WarpgateRole` and `WarpgateUser` can reference the deployed instance 
 | `databaseURLSecretRef.key` | `string` | No | `url` | Key in that Secret |
 | `databaseURL` | `string` | No | - | **Deprecated.** Inline database URL, stored in plain text in the CR and Deployment. Use `databaseURLSecretRef` |
 | `sso.providers` | `[]SSOProvider` | No | - | OpenID Connect SSO providers (see [SSO](#sso)). Ignored when `configOverride` is set |
+| `recordSessions` | `bool` | No | `false` | Turn session recording on at initial setup only. Use `recordings` to keep it reconciled |
+| `recordings` | `RecordingsSpec` | No | - | Session recording settings and S3 storage (see [Session recordings](#session-recordings)) |
+
+### Session recordings
+
+`spec.recordings` sets Warpgate's recording parameters through its admin API, on new and existing instances, and
+reverts changes made elsewhere. Leave it out and the operator doesn't touch them. Needs Warpgate 0.27 or newer and
+`createConnection` (the default), because the settings go through the auto-created connection.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `enabled` | `bool` | Yes | - | Turn session recording on or off. Takes precedence over `recordSessions` once Warpgate is running |
+| `storage` | `object` | No | - | Where recordings go. When omitted, Warpgate keeps its current storage |
+| `storage.backend` | `string` | No | `s3` | Storage backend. Only `s3` is supported |
+| `storage.scratchPath` | `string` | No | Warpgate's default | Directory in the container that buffers recordings before upload. Needs Warpgate 0.30+ |
+| `storage.serveThroughWarpgate` | `bool` | No | `false` | Stream playback through Warpgate instead of a presigned URL, for endpoints browsers can't reach. Needs Warpgate 0.31+ |
+| `storage.s3.endpoint` | `string` | No | AWS S3 | URL of an S3-compatible service |
+| `storage.s3.bucket` | `string` | Yes | - | Bucket name. It must already exist |
+| `storage.s3.region` | `string` | Yes | - | Bucket region |
+| `storage.s3.prefix` | `string` | No | - | Prefix for recording keys |
+| `storage.s3.pathStyle` | `bool` | No | `false` | Path-style addressing, needed by most S3-compatible services |
+| `storage.s3.credentialsSecretRef.name` | `string` | Yes | - | Secret with the S3 credentials, in the same namespace |
+| `storage.s3.credentialsSecretRef.accessKeyIdKey` | `string` | No | `accessKeyId` | Key holding the access key ID |
+| `storage.s3.credentialsSecretRef.secretAccessKeyKey` | `string` | No | `secretAccessKey` | Key holding the secret access key |
+
+The result is on the `RecordingsConfigured` condition and doesn't affect `Ready`. After applying a change with
+recording enabled, the operator has Warpgate write and delete a test object, so the condition also covers a wrong
+bucket or bad credentials. The settings stay applied when that test fails, and the operator keeps retrying.
+
+| Reason | Meaning |
+| --- | --- |
+| `Applied` | The settings are applied, and the storage test passed if one ran |
+| `InstanceNotReady` | No Warpgate pod is ready yet |
+| `CredentialsUnavailable` | The credentials Secret or one of its keys is missing |
+| `SecretNotSelected` | A Secret is hidden by the operator's `--secret-selector` |
+| `ConnectionFailed` | The operator couldn't build a client from the auto-created connection |
+| `APIError` | Warpgate couldn't be reached or refused the request |
+| `Unsupported` | The Warpgate version is too old for `recordings` or for the listed fields |
+| `StorageTestFailed` | Warpgate can't write to the bucket |
+
+Updating the credentials Secret applies the new credentials without a pod restart. Warpgate never returns the stored
+secret key, so the operator can't notice when only that key is changed in the admin UI. Removing `recordings` or
+`recordings.storage` leaves the last applied settings in place.
 
 ### SSO
 
@@ -91,7 +134,8 @@ into Warpgate role names; without it the claim values are used as-is.
 | `version` | `string` | Currently deployed Warpgate version |
 | `connectionRef` | `string` | Name of the auto-created `WarpgateConnection` CR (if `createConnection` is true) |
 | `endpoint` | `string` | Internal service URL for the Warpgate API |
-| `conditions` | `[]Condition` | Standard Kubernetes conditions reflecting the instance state |
+| `recordingsCredentialsVersion` | `string` | Revision of the S3 credentials Secret last applied to Warpgate |
+| `conditions` | `[]Condition` | Standard Kubernetes conditions: `Ready`, and `RecordingsConfigured` when `recordings` is set |
 
 ## Print Columns
 
@@ -253,6 +297,45 @@ spec:
 The client secret never appears in the generated ConfigMap: the operator injects it into the init container as
 `WARPGATE_SSO_<NAME>_CLIENT_SECRET` and writes it into `warpgate.yaml` at startup. The provider's redirect URL
 is `https://<externalHost>/@warpgate/api/sso/return`.
+
+### Session Recordings on S3
+
+Store session recordings in an S3-compatible service such as SeaweedFS or MinIO:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: warpgate-s3
+stringData:
+  accessKey: my-access-key
+  secretKey: my-secret-key
+---
+apiVersion: warpgate.warpgate.warp.tech/v1alpha1
+kind: WarpgateInstance
+metadata:
+  name: warpgate
+spec:
+  adminPasswordSecretRef:
+    name: warpgate-admin
+    key: password
+  recordings:
+    enabled: true
+    storage:
+      backend: s3
+      scratchPath: /data/recordings-scratch
+      serveThroughWarpgate: true
+      s3:
+        endpoint: https://s3.example.com
+        bucket: warpgate-recordings
+        region: us-east-1
+        prefix: production/
+        pathStyle: true
+        credentialsSecretRef:
+          name: warpgate-s3
+          accessKeyIdKey: accessKey
+          secretAccessKeyKey: secretKey
+```
 
 ## Notes
 
