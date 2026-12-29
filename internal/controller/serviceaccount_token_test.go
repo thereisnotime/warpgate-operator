@@ -271,6 +271,9 @@ var _ = Describe("Kubernetes targets with serviceAccountToken", func() {
 		createSA(saName, optIn(audience, "other"))
 		createTarget(&warpgatev1alpha1.ServiceAccountTokenSpec{Name: saName, Audiences: []string{audience}, ExpirationSeconds: new(int64(7200))})
 
+		// Expiry has whole-second resolution, so half of the 2h lifetime can come out
+		// at the default 1h interval. Keep the interval clearly longer.
+		reconciler.ReconcileInterval = 2 * time.Hour
 		res := reconcileOnce()
 
 		sent := wg.sent()
