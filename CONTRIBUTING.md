@@ -6,7 +6,7 @@ Thanks for your interest in contributing to the Warpgate Operator. This guide co
 
 ### Prerequisites
 
-- [Go](https://go.dev/dl/) 1.26+
+- [Go](https://go.dev/dl/) 1.27+
 - [just](https://github.com/casey/just) (task runner -- replaces Make for most workflows)
 - [Podman](https://podman.io/) (container runtime)
 - [minikube](https://minikube.sigs.k8s.io/) (local Kubernetes cluster)

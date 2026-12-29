@@ -163,7 +163,7 @@ func applyUserRole(wgClient *warpgate.Client, userID, roleID string, expiresAt *
 
 func setUserRoleCondition(ur *warpgatev1alpha1.WarpgateUserRole, status metav1.ConditionStatus, reason, message string) {
 	condition := metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             status,
 		ObservedGeneration: ur.Generation,
 		LastTransitionTime: metav1.Now(),

@@ -62,7 +62,7 @@ func (r *WarpgateTargetGroupReconciler) Reconcile(ctx context.Context, req ctrl.
 	if err != nil {
 		log.Error(err, "Failed to get Warpgate client")
 		meta.SetStatusCondition(&group.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             secretErrorReason(err, "ClientError"),
 			Message:            fmt.Sprintf("Failed to get Warpgate client: %v", err),
@@ -110,7 +110,7 @@ func (r *WarpgateTargetGroupReconciler) Reconcile(ctx context.Context, req ctrl.
 		if err != nil {
 			log.Error(err, "Failed to create TargetGroup in Warpgate")
 			meta.SetStatusCondition(&group.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "CreateFailed",
 				Message:            fmt.Sprintf("Failed to create target group: %v", err),
@@ -128,18 +128,18 @@ func (r *WarpgateTargetGroupReconciler) Reconcile(ctx context.Context, req ctrl.
 				log.Info("TargetGroup not found in Warpgate, will recreate", "externalID", group.Status.ExternalID)
 				group.Status.ExternalID = ""
 				meta.SetStatusCondition(&group.Status.Conditions, metav1.Condition{
-					Type:               "Ready",
+					Type:               readyCondition,
 					Status:             metav1.ConditionFalse,
 					Reason:             "NotFound",
 					Message:            "Target group was deleted externally, will recreate on next reconcile",
 					ObservedGeneration: group.Generation,
 				})
 				_ = r.Status().Update(ctx, &group)
-				return ctrl.Result{Requeue: true}, nil
+				return ctrl.Result{RequeueAfter: recreateRequeue}, nil
 			}
 			log.Error(err, "Failed to update TargetGroup in Warpgate")
 			meta.SetStatusCondition(&group.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "UpdateFailed",
 				Message:            fmt.Sprintf("Failed to update target group: %v", err),
@@ -153,7 +153,7 @@ func (r *WarpgateTargetGroupReconciler) Reconcile(ctx context.Context, req ctrl.
 
 	// Mark as ready.
 	meta.SetStatusCondition(&group.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             metav1.ConditionTrue,
 		Reason:             "Reconciled",
 		Message:            "Target group is in sync with Warpgate",

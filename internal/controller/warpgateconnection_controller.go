@@ -118,7 +118,7 @@ func (r *WarpgateConnectionReconciler) Reconcile(ctx context.Context, req ctrl.R
 // setReadyCondition updates the Ready condition on the WarpgateConnection status.
 func (r *WarpgateConnectionReconciler) setReadyCondition(conn *warpgatev1alpha1.WarpgateConnection, status metav1.ConditionStatus, reason, message string) {
 	meta.SetStatusCondition(&conn.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             status,
 		ObservedGeneration: conn.Generation,
 		Reason:             reason,

@@ -64,7 +64,7 @@ func (r *WarpgateTicketReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 	if err != nil {
 		log.Error(err, "failed to get warpgate client")
 		meta.SetStatusCondition(&ticket.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             secretErrorReason(err, "ClientError"),
 			Message:            fmt.Sprintf("Failed to get Warpgate client: %v", err),
@@ -125,7 +125,7 @@ func (r *WarpgateTicketReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		if err != nil {
 			log.Error(err, "failed to create ticket in Warpgate")
 			meta.SetStatusCondition(&ticket.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "CreateFailed",
 				Message:            fmt.Sprintf("Failed to create ticket: %v", err),
@@ -155,7 +155,7 @@ func (r *WarpgateTicketReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		if err := r.Create(ctx, secret); err != nil {
 			log.Error(err, "failed to create ticket secret")
 			meta.SetStatusCondition(&ticket.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "SecretCreateFailed",
 				Message:            fmt.Sprintf("Failed to create ticket secret: %v", err),
@@ -170,7 +170,7 @@ func (r *WarpgateTicketReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 
 	// Mark as ready.
 	meta.SetStatusCondition(&ticket.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             metav1.ConditionTrue,
 		Reason:             "Reconciled",
 		Message:            "Ticket is in sync with Warpgate",

@@ -191,7 +191,7 @@ func (r *WarpgateTargetReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 				if updateErr := r.Status().Update(ctx, &target); updateErr != nil {
 					log.Error(updateErr, "unable to update status")
 				}
-				return ctrl.Result{Requeue: true}, nil
+				return ctrl.Result{RequeueAfter: recreateRequeue}, nil
 			}
 			log.Error(err, "unable to update target in warpgate")
 			r.setCondition(&target, metav1.ConditionFalse, "UpdateError", err.Error())
@@ -516,7 +516,7 @@ func (r *WarpgateTargetReconciler) readSecretValue(ctx context.Context, namespac
 
 func (r *WarpgateTargetReconciler) setCondition(target *warpgatev1alpha1.WarpgateTarget, status metav1.ConditionStatus, reason, message string) {
 	meta.SetStatusCondition(&target.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             status,
 		ObservedGeneration: target.Generation,
 		Reason:             reason,

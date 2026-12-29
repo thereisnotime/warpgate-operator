@@ -62,7 +62,7 @@ func (r *WarpgateRoleReconciler) Reconcile(ctx context.Context, req ctrl.Request
 	if err != nil {
 		log.Error(err, "failed to get warpgate client")
 		meta.SetStatusCondition(&role.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             secretErrorReason(err, "ClientError"),
 			Message:            fmt.Sprintf("Failed to get Warpgate client: %v", err),
@@ -110,7 +110,7 @@ func (r *WarpgateRoleReconciler) Reconcile(ctx context.Context, req ctrl.Request
 		if err != nil {
 			log.Error(err, "failed to create role in Warpgate")
 			meta.SetStatusCondition(&role.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "CreateFailed",
 				Message:            fmt.Sprintf("Failed to create role: %v", err),
@@ -128,18 +128,18 @@ func (r *WarpgateRoleReconciler) Reconcile(ctx context.Context, req ctrl.Request
 				log.Info("role not found in Warpgate, will recreate", "externalID", role.Status.ExternalID)
 				role.Status.ExternalID = ""
 				meta.SetStatusCondition(&role.Status.Conditions, metav1.Condition{
-					Type:               "Ready",
+					Type:               readyCondition,
 					Status:             metav1.ConditionFalse,
 					Reason:             "NotFound",
 					Message:            "Role was deleted externally, will recreate on next reconcile",
 					ObservedGeneration: role.Generation,
 				})
 				_ = r.Status().Update(ctx, &role)
-				return ctrl.Result{Requeue: true}, nil
+				return ctrl.Result{RequeueAfter: recreateRequeue}, nil
 			}
 			log.Error(err, "failed to update role in Warpgate")
 			meta.SetStatusCondition(&role.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "UpdateFailed",
 				Message:            fmt.Sprintf("Failed to update role: %v", err),
@@ -153,7 +153,7 @@ func (r *WarpgateRoleReconciler) Reconcile(ctx context.Context, req ctrl.Request
 
 	// Mark as ready.
 	meta.SetStatusCondition(&role.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             metav1.ConditionTrue,
 		Reason:             "Reconciled",
 		Message:            "Role is in sync with Warpgate",

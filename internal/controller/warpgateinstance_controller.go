@@ -2168,7 +2168,7 @@ func (r *WarpgateInstanceReconciler) refreshStatus(ctx context.Context, inst *wa
 
 func (r *WarpgateInstanceReconciler) setCondition(inst *warpgatev1alpha1.WarpgateInstance, status metav1.ConditionStatus, reason, message string) {
 	meta.SetStatusCondition(&inst.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             status,
 		ObservedGeneration: inst.Generation,
 		Reason:             reason,

@@ -66,7 +66,7 @@ func (r *WarpgateUserReconciler) Reconcile(ctx context.Context, req ctrl.Request
 	if err != nil {
 		log.Error(err, "failed to get warpgate client")
 		meta.SetStatusCondition(&user.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             secretErrorReason(err, "ClientError"),
 			Message:            fmt.Sprintf("Failed to get Warpgate client: %v", err),
@@ -129,7 +129,7 @@ func (r *WarpgateUserReconciler) Reconcile(ctx context.Context, req ctrl.Request
 		if err != nil {
 			log.Error(err, "failed to create user in Warpgate")
 			meta.SetStatusCondition(&user.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "CreateFailed",
 				Message:            fmt.Sprintf("Failed to create user: %v", err),
@@ -154,18 +154,18 @@ func (r *WarpgateUserReconciler) Reconcile(ctx context.Context, req ctrl.Request
 				log.Info("user not found in Warpgate, will recreate", "externalID", user.Status.ExternalID)
 				user.Status.ExternalID = ""
 				meta.SetStatusCondition(&user.Status.Conditions, metav1.Condition{
-					Type:               "Ready",
+					Type:               readyCondition,
 					Status:             metav1.ConditionFalse,
 					Reason:             "NotFound",
 					Message:            "User was deleted externally, will recreate on next reconcile",
 					ObservedGeneration: user.Generation,
 				})
 				_ = r.Status().Update(ctx, &user)
-				return ctrl.Result{Requeue: true}, nil
+				return ctrl.Result{RequeueAfter: recreateRequeue}, nil
 			}
 			log.Error(err, "failed to update user in Warpgate")
 			meta.SetStatusCondition(&user.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "UpdateFailed",
 				Message:            fmt.Sprintf("Failed to update user: %v", err),
@@ -188,7 +188,7 @@ func (r *WarpgateUserReconciler) Reconcile(ctx context.Context, req ctrl.Request
 
 	// Mark as ready.
 	meta.SetStatusCondition(&user.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             metav1.ConditionTrue,
 		Reason:             "Reconciled",
 		Message:            "User is in sync with Warpgate",
@@ -236,7 +236,7 @@ func (r *WarpgateUserReconciler) ensurePasswordCredential(ctx context.Context, u
 	if err != nil {
 		log.Error(err, "failed to create password credential in Warpgate")
 		meta.SetStatusCondition(&user.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             "PasswordCredentialFailed",
 			Message:            fmt.Sprintf("Failed to create password credential: %v", err),

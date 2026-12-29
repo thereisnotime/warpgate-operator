@@ -66,7 +66,7 @@ func (r *WarpgatePasswordCredentialReconciler) Reconcile(ctx context.Context, re
 	if err != nil {
 		log.Error(err, "failed to get warpgate client")
 		meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             secretErrorReason(err, "ClientError"),
 			Message:            fmt.Sprintf("Failed to get Warpgate client: %v", err),
@@ -107,7 +107,7 @@ func (r *WarpgatePasswordCredentialReconciler) Reconcile(ctx context.Context, re
 	if err != nil {
 		log.Error(err, "failed to resolve user by username", "username", cred.Spec.Username)
 		meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             "UserNotFound",
 			Message:            fmt.Sprintf("Failed to resolve user %q: %v", cred.Spec.Username, err),
@@ -127,7 +127,7 @@ func (r *WarpgatePasswordCredentialReconciler) Reconcile(ctx context.Context, re
 	}, &secret); err != nil {
 		log.Error(err, "failed to get password secret", "secret", cred.Spec.PasswordSecretRef.Name)
 		meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             secretErrorReason(err, "SecretNotFound"),
 			Message:            fmt.Sprintf("Failed to get password secret %q: %v", cred.Spec.PasswordSecretRef.Name, err),
@@ -146,7 +146,7 @@ func (r *WarpgatePasswordCredentialReconciler) Reconcile(ctx context.Context, re
 		err := fmt.Errorf("key %q not found in secret %q", key, cred.Spec.PasswordSecretRef.Name)
 		log.Error(err, "password key missing from secret")
 		meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
+			Type:               readyCondition,
 			Status:             metav1.ConditionFalse,
 			Reason:             "SecretKeyMissing",
 			Message:            err.Error(),
@@ -170,7 +170,7 @@ func (r *WarpgatePasswordCredentialReconciler) Reconcile(ctx context.Context, re
 		if err := wgClient.DeletePasswordCredential(owner, cred.Status.CredentialID); err != nil && !warpgate.IsNotFound(err) {
 			log.Error(err, "Failed to delete outdated password credential", "credentialID", cred.Status.CredentialID)
 			meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "RotateFailed",
 				Message:            fmt.Sprintf("Failed to remove outdated password credential: %v", err),
@@ -190,7 +190,7 @@ func (r *WarpgatePasswordCredentialReconciler) Reconcile(ctx context.Context, re
 		if err != nil {
 			log.Error(err, "failed to create password credential in Warpgate")
 			meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-				Type:               "Ready",
+				Type:               readyCondition,
 				Status:             metav1.ConditionFalse,
 				Reason:             "CreateFailed",
 				Message:            fmt.Sprintf("Failed to create password credential: %v", err),
@@ -206,7 +206,7 @@ func (r *WarpgatePasswordCredentialReconciler) Reconcile(ctx context.Context, re
 
 	// Mark as ready.
 	meta.SetStatusCondition(&cred.Status.Conditions, metav1.Condition{
-		Type:               "Ready",
+		Type:               readyCondition,
 		Status:             metav1.ConditionTrue,
 		Reason:             "Reconciled",
 		Message:            "Password credential is in sync with Warpgate",
