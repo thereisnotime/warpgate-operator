@@ -275,12 +275,12 @@ var _ = Describe("cert-manager TLS", func() {
 	It("maps the served TLS Secret back to its instance", func() {
 		Expect(k8sClient.Create(ctx, newInstance(&warpgatev1alpha1.InstanceTLSSpec{CertManager: boolPtr(true)}))).To(Succeed())
 
-		reqs := reconciler.instancesForTLSSecret(ctx, &corev1.Secret{
+		reqs := reconciler.instancesForSecret(ctx, &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{Name: tlsSecret, Namespace: testNamespace},
 		})
 		Expect(reqs).To(ConsistOf(reconcile.Request{NamespacedName: nn}))
 
-		Expect(reconciler.instancesForTLSSecret(ctx, &corev1.Secret{
+		Expect(reconciler.instancesForSecret(ctx, &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{Name: "unrelated", Namespace: testNamespace},
 		})).To(BeEmpty())
 	})

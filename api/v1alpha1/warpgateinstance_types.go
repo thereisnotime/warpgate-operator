@@ -33,6 +33,7 @@ const DefaultWarpgateVersion = "0.31.1"
 const DefaultSeedImage = "docker.io/library/busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
 
 // WarpgateInstanceSpec defines the desired state of a Warpgate deployment.
+// +kubebuilder:validation:XValidation:rule="!has(self.recordings) || !has(self.createConnection) || self.createConnection",message="recordings requires createConnection, the operator applies it through the auto-created WarpgateConnection"
 type WarpgateInstanceSpec struct {
 	// version is the Warpgate image tag to deploy (e.g. "0.21.1", "latest").
 	// Defaults to the operator's current default when omitted.
@@ -112,9 +113,16 @@ type WarpgateInstanceSpec struct {
 	// +optional
 	DatabaseURLSecretRef *SecretKeyRef `json:"databaseURLSecretRef,omitempty"`
 
-	// recordSessions enables session recording. Defaults to false.
+	// recordSessions enables session recording at initial setup only. Defaults to false.
+	// Use recordings to keep the setting reconciled; it takes precedence once Warpgate is running.
 	// +optional
 	RecordSessions *bool `json:"recordSessions,omitempty"`
+
+	// recordings configures session recording through Warpgate's admin API and keeps
+	// it reconciled, on new and existing instances. When omitted, the operator leaves
+	// Warpgate's recording settings alone. Requires createConnection and Warpgate 0.27+.
+	// +optional
+	Recordings *RecordingsSpec `json:"recordings,omitempty"`
 
 	// strategy overrides the default deployment update strategy.
 	// Use "Recreate" when using RWO persistent volumes (default).
@@ -168,6 +176,94 @@ type WarpgateInstanceSpec struct {
 	// default; set an empty fsGroup-less context to opt out.
 	// +optional
 	PodSecurityContext *corev1.PodSecurityContext `json:"podSecurityContext,omitempty"`
+}
+
+// RecordingsSpec configures session recording.
+type RecordingsSpec struct {
+	// enabled turns session recording on or off.
+	// +required
+	Enabled bool `json:"enabled"`
+
+	// storage configures where recordings are stored. When omitted, Warpgate keeps
+	// the storage it is currently set up with (local disk on a new instance).
+	// +optional
+	Storage *RecordingsStorageSpec `json:"storage,omitempty"`
+}
+
+// RecordingsStorageSpec configures where session recordings are stored.
+type RecordingsStorageSpec struct {
+	// backend is the storage backend. Only "s3" (S3 and S3-compatible object
+	// storage) is supported and it is the default.
+	// +optional
+	// +kubebuilder:default=s3
+	// +kubebuilder:validation:Enum=s3
+	Backend string `json:"backend,omitempty"`
+
+	// scratchPath is the directory in the Warpgate container that buffers recordings
+	// until they are uploaded. Defaults to Warpgate's own default under /data.
+	// Requires Warpgate 0.30+.
+	// +optional
+	ScratchPath string `json:"scratchPath,omitempty"`
+
+	// serveThroughWarpgate streams recordings through Warpgate on playback instead of
+	// redirecting the browser to a presigned URL. Enable it when browsers can't reach
+	// the endpoint. Requires Warpgate 0.31+.
+	// +optional
+	ServeThroughWarpgate bool `json:"serveThroughWarpgate,omitempty"`
+
+	// s3 configures the bucket.
+	// +required
+	S3 S3RecordingsSpec `json:"s3"`
+}
+
+// S3RecordingsSpec configures an S3 or S3-compatible bucket.
+type S3RecordingsSpec struct {
+	// endpoint is the URL of an S3-compatible service. Omit it for AWS S3.
+	// +optional
+	// +kubebuilder:validation:Pattern=`^https?://`
+	Endpoint string `json:"endpoint,omitempty"`
+
+	// bucket is the bucket name. The bucket must already exist.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	Bucket string `json:"bucket"`
+
+	// region is the bucket's region. S3-compatible services usually accept "us-east-1".
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	Region string `json:"region"`
+
+	// prefix is prepended to the key of every recording.
+	// +optional
+	Prefix string `json:"prefix,omitempty"`
+
+	// pathStyle uses path-style addressing (host/bucket/key), which most
+	// S3-compatible services need.
+	// +optional
+	PathStyle bool `json:"pathStyle,omitempty"`
+
+	// credentialsSecretRef references the Secret holding the S3 credentials. A change
+	// to the Secret is applied to Warpgate without a restart.
+	// +required
+	CredentialsSecretRef S3CredentialsSecretRef `json:"credentialsSecretRef"`
+}
+
+// S3CredentialsSecretRef references S3 credentials in a Secret in the same namespace.
+type S3CredentialsSecretRef struct {
+	// name is the name of the Secret.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	Name string `json:"name"`
+
+	// accessKeyIdKey is the key holding the access key ID. Defaults to "accessKeyId".
+	// +optional
+	// +kubebuilder:default=accessKeyId
+	AccessKeyIDKey string `json:"accessKeyIdKey,omitempty"`
+
+	// secretAccessKeyKey is the key holding the secret access key. Defaults to "secretAccessKey".
+	// +optional
+	// +kubebuilder:default=secretAccessKey
+	SecretAccessKeyKey string `json:"secretAccessKeyKey,omitempty"`
 }
 
 // SSOSpec configures Warpgate's OpenID Connect single sign-on providers.
@@ -459,7 +555,14 @@ type WarpgateInstanceStatus struct {
 	ConnectionRef string `json:"connectionRef,omitempty"`
 	// endpoint is the internal service URL for the Warpgate API.
 	Endpoint string `json:"endpoint,omitempty"`
+	// recordingsCredentialsVersion identifies the revision of the S3 credentials Secret
+	// last applied to Warpgate. Warpgate never returns the stored secret key, so this is
+	// how the operator notices a rotation.
+	// +optional
+	RecordingsCredentialsVersion string `json:"recordingsCredentialsVersion,omitempty"`
 	// conditions represent the current state of the WarpgateInstance resource.
+	// "Ready" covers the deployment, "RecordingsConfigured" the recordings settings
+	// (only present when spec.recordings is set).
 	// +listType=map
 	// +listMapKey=type
 	// +optional

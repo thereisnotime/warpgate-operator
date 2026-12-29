@@ -571,9 +571,103 @@ spec:
                     type: string
                 type: object
               recordSessions:
-                description: recordSessions enables session recording. Defaults to
-                  false.
+                description: |-
+                  recordSessions enables session recording at initial setup only. Defaults to false.
+                  Use recordings to keep the setting reconciled; it takes precedence once Warpgate is running.
                 type: boolean
+              recordings:
+                description: |-
+                  recordings configures session recording through Warpgate's admin API and keeps
+                  it reconciled, on new and existing instances. When omitted, the operator leaves
+                  Warpgate's recording settings alone. Requires createConnection and Warpgate 0.27+.
+                properties:
+                  enabled:
+                    description: enabled turns session recording on or off.
+                    type: boolean
+                  storage:
+                    description: |-
+                      storage configures where recordings are stored. When omitted, Warpgate keeps
+                      the storage it is currently set up with (local disk on a new instance).
+                    properties:
+                      backend:
+                        default: s3
+                        description: |-
+                          backend is the storage backend. Only "s3" (S3 and S3-compatible object
+                          storage) is supported and it is the default.
+                        enum:
+                        - s3
+                        type: string
+                      s3:
+                        description: s3 configures the bucket.
+                        properties:
+                          bucket:
+                            description: bucket is the bucket name. The bucket must
+                              already exist.
+                            minLength: 1
+                            type: string
+                          credentialsSecretRef:
+                            description: |-
+                              credentialsSecretRef references the Secret holding the S3 credentials. A change
+                              to the Secret is applied to Warpgate without a restart.
+                            properties:
+                              accessKeyIdKey:
+                                default: accessKeyId
+                                description: accessKeyIdKey is the key holding the
+                                  access key ID. Defaults to "accessKeyId".
+                                type: string
+                              name:
+                                description: name is the name of the Secret.
+                                minLength: 1
+                                type: string
+                              secretAccessKeyKey:
+                                default: secretAccessKey
+                                description: secretAccessKeyKey is the key holding
+                                  the secret access key. Defaults to "secretAccessKey".
+                                type: string
+                            required:
+                            - name
+                            type: object
+                          endpoint:
+                            description: endpoint is the URL of an S3-compatible service.
+                              Omit it for AWS S3.
+                            pattern: ^https?://
+                            type: string
+                          pathStyle:
+                            description: |-
+                              pathStyle uses path-style addressing (host/bucket/key), which most
+                              S3-compatible services need.
+                            type: boolean
+                          prefix:
+                            description: prefix is prepended to the key of every recording.
+                            type: string
+                          region:
+                            description: region is the bucket's region. S3-compatible
+                              services usually accept "us-east-1".
+                            minLength: 1
+                            type: string
+                        required:
+                        - bucket
+                        - credentialsSecretRef
+                        - region
+                        type: object
+                      scratchPath:
+                        description: |-
+                          scratchPath is the directory in the Warpgate container that buffers recordings
+                          until they are uploaded. Defaults to Warpgate's own default under /data.
+                          Requires Warpgate 0.30+.
+                        type: string
+                      serveThroughWarpgate:
+                        description: |-
+                          serveThroughWarpgate streams recordings through Warpgate on playback instead of
+                          redirecting the browser to a presigned URL. Enable it when browsers can't reach
+                          the endpoint. Requires Warpgate 0.31+.
+                        type: boolean
+                    required:
+                    - s3
+                    type: object
+                required:
+                - enabled
+                type: object
               replicas:
                 default: 1
                 description: replicas is the number of Warpgate pods. Defaults to
@@ -974,12 +1068,18 @@ spec:
             required:
             - adminPasswordSecretRef
             type: object
+            x-kubernetes-validations:
+            - message: recordings requires createConnection, the operator applies
+                it through the auto-created WarpgateConnection
+              rule: '!has(self.recordings) || !has(self.createConnection) || self.createConnection'
           status:
             description: status defines the observed state of WarpgateInstance
             properties:
               conditions:
-                description: conditions represent the current state of the WarpgateInstance
-                  resource.
+                description: |-
+                  conditions represent the current state of the WarpgateInstance resource.
+                  "Ready" covers the deployment, "RecordingsConfigured" the recordings settings
+                  (only present when spec.recordings is set).
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -1050,6 +1150,12 @@ spec:
                 description: readyReplicas is the number of ready pods.
                 format: int32
                 type: integer
+              recordingsCredentialsVersion:
+                description: |-
+                  recordingsCredentialsVersion identifies the revision of the S3 credentials Secret
+                  last applied to Warpgate. Warpgate never returns the stored secret key, so this is
+                  how the operator notices a rotation.
+                type: string
               version:
                 description: version is the currently deployed version.
                 type: string

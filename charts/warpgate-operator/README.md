@@ -91,7 +91,8 @@ operator:
 ```
 
 - Every Secret referenced by a Warpgate resource (connection auth and CA Secrets, target and
-  password credential Secrets, the instance admin password and TLS Secrets) must carry the label.
+  password credential Secrets, the instance admin password, TLS and recording storage Secrets) must
+  carry the label.
   A referenced Secret that exists without it puts the resource in `Ready=False` with reason
   `SecretNotSelected` and a message naming the missing label.
 - Secrets the operator creates (user passwords, ticket values, the instance admin auth Secret)
